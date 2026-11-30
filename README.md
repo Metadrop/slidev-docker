@@ -34,7 +34,8 @@ lockfile, so every project chooses its Slidev version and theme.
 - Decks at the project root named `slides.md` or `slides-*.md`
   (`slides-talk.md`, `slides-social.md`…). Other Markdown files, such as a
   README or notes, are not treated as decks. Decks with other names or in
-  subfolders can be added with `EXTRA_DECKS`.
+  subfolders can be added with `EXTRA_DECKS`, by name or with a pattern such
+  as `content/*/slides.md`.
 
 ## Local use with Docker Compose
 
@@ -43,7 +44,7 @@ lockfile, so every project chooses its Slidev version and theme.
 ```yaml
 services:
   slidev:
-    image: ghcr.io/metadrop/slidev-docker:1.0.0
+    image: ghcr.io/metadrop/slidev-docker:1.2.0
     # Your user, so files created in the container are yours (`id -u`, `id -g`)
     user: "1000:1000"
     working_dir: /app
@@ -73,7 +74,7 @@ browsable preview on merge requests:
 
 ```yaml
 .slides:
-  image: ghcr.io/metadrop/slidev-docker:1.0.0
+  image: ghcr.io/metadrop/slidev-docker:1.2.0
   before_script:
     - pnpm install --frozen-lockfile
 
@@ -111,11 +112,17 @@ Pages domain.
 
 | Variable | Effect |
 |---|---|
-| `EXTRA_DECKS` | More decks to build, separated by spaces: other names or subfolders, e.g. `proposal.md docs/talk.md` |
+| `EXTRA_DECKS` | More decks to build, separated by spaces: file names or shell patterns, e.g. `proposal.md docs/talk.md content/*/slides.md`. A pattern that matches nothing fails the build |
 | `SITE_DIR` | Output folder (default `_site`) |
 | `SITE_BASE_PATH` | URL path the site is served from, without a trailing slash; empty for the root of a domain. Defaults to the path of `CI_PAGES_URL` |
 | `SITE_TITLE` | Title of the index page (default: `CI_PROJECT_TITLE`, or "Slides") |
 | `SITE_PREVIEW=1` | Relative paths and no PDFs, to browse the site from any URL, such as a CI artifact |
+
+Each deck is published in a folder named after its path: `slides-social.md`
+→ `slides-social/`, `docs/talk.md` → `docs-talk/`. A deck called `slides.md`
+inside a folder takes the folder's name: `content/2026-intro/slides.md` →
+`2026-intro/`. If two decks would get the same folder, the build stops before
+building anything.
 
 Decks are built with hash routing (`…/deck/#/3`), so reloading any slide works
 on any static host. Speaker notes are never published.

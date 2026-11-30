@@ -7,6 +7,11 @@
 # the files given as arguments:
 #   slides-build-site                 every deck
 #   slides-build-site a.md docs/b.md  only these
+# EXTRA_DECKS takes file names and shell patterns: "talk.md content/*/slides.md".
+#
+# Each deck is published in a folder named after its path: docs/talk.md ->
+# docs-talk/. A deck called slides.md inside a folder takes the folder's name:
+# content/2026-intro/slides.md -> 2026-intro/.
 #
 # Decks use hash URLs (#/3), so reloading any slide works on any static host.
 # Asset paths start with SITE_BASE_PATH, the URL path the site is served from
@@ -34,11 +39,30 @@ deck_title() {
   printf '%s' "${title:-$1}"
 }
 
+# Folder of a deck in the site
+deck_name() {
+  case "$1" in
+    */slides.md) dir="${1%/slides.md}"; printf '%s' "${dir##*/}" ;;
+    *) printf '%s' "${1%.md}" | tr '/' '-' ;;
+  esac
+}
+
+# Check every deck before building any: unquoted, $decks expands patterns.
+names=" "
+for deck in $decks; do
+  [ -f "$deck" ] || { echo "slides-build-site: no deck matches $deck" >&2; exit 1; }
+  name="$(deck_name "$deck")"
+  case "$names" in
+    *" $name "*) echo "slides-build-site: two decks would publish as $name/, rename one ($deck)" >&2; exit 1 ;;
+  esac
+  names="$names$name "
+done
+
 rm -rf "$out"
 mkdir -p "$out"
 items=""
 for deck in $decks; do
-  name="$(printf '%s' "${deck%.md}" | tr '/' '-')"
+  name="$(deck_name "$deck")"
   echo "==> $deck -> $out/$name/"
   # Speaker notes are never published.
   if [ "${SITE_PREVIEW:-}" = 1 ]; then
