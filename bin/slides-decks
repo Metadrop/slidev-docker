@@ -1,0 +1,9 @@
+#!/bin/sh
+# slides-decks: lists the decks of the project in the current directory: every
+# Markdown file at the root except the documentation files.
+for f in *.md; do
+  case "$f" in
+    README.md | AGENTS.md | CLAUDE.md | CHANGELOG.md) ;;
+    *) [ -f "$f" ] && echo "$f" ;;
+  esac
+done

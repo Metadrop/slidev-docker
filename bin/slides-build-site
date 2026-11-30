@@ -1,0 +1,92 @@
+#!/bin/sh
+# slides-build-site: builds the static site published on GitLab Pages into
+# _site/ (SITE_DIR), for the project in the current directory:
+#   _site/<deck>/   each deck as a web presentation, with a PDF download
+#   _site/index.html  a page linking every deck and its PDF
+# The decks use hash URLs (#/3), so reloading any slide works on a static
+# host. Asset paths are absolute: in CI they start with the Pages path, taken
+# from CI_PAGES_URL (https://group.pages.example.net/sub/project → /sub/project);
+# locally the site is served from the root. SITE_BASE_PATH overrides it.
+#
+# SITE_PREVIEW=1 builds a preview for the job artifact browser of a merge
+# request: relative asset paths (the artifact URL is not known in advance) and
+# no PDFs (Slidev cannot export them with a relative base).
+#
+# Runs in the container (`make site`) and in the `pages` CI job.
+#   slides-build-site                  every deck + $EXTRA_DECKS
+#   slides-build-site a.md theme/b.md  only these
+set -eu
+
+out="${SITE_DIR:-_site}"
+decks="$*"
+[ -n "$decks" ] || decks="$(slides-decks) ${EXTRA_DECKS:-}"
+
+base_path="${SITE_BASE_PATH-$(printf '%s' "${CI_PAGES_URL:-}" | sed -E 's#^https?://[^/]+##; s#/$##')}"
+
+escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
+# Title from the deck's headmatter, or its file name.
+deck_title() {
+  title="$(awk 'NR == 1 && $0 != "---" { exit }
+    NR > 1 && $0 == "---" { exit }
+    NR > 1 && /^title:/ { sub(/^title:[ \t]*/, ""); gsub(/^["\047]|["\047][ \t]*$/, ""); print; exit }' "$1")"
+  printf '%s' "${title:-$1}"
+}
+
+rm -rf "$out"
+mkdir -p "$out"
+items=""
+for deck in $decks; do
+  name="$(printf '%s' "${deck%.md}" | tr '/' '-')"
+  echo "==> $deck -> $out/$name/"
+  # Speaker notes stay out of the published site: decks may be confidential.
+  if [ "${SITE_PREVIEW:-}" = 1 ]; then
+    pnpm exec slidev build "$deck" \
+      --out "$PWD/$out/$name" --base ./ --router-mode hash --without-notes
+  else
+    pnpm exec slidev build "$deck" \
+      --out "$PWD/$out/$name" --base "$base_path/$name/" --router-mode hash --without-notes \
+      --download --executable-path /usr/local/bin/chromium-nohint --timeout 60000
+  fi
+  # Only meaningful at the root of a site, and wrong for a deck in a subfolder
+  rm -f "$out/$name/_redirects" "$out/$name/404.html"
+  pdf="$(cd "$out/$name" && ls ./*.pdf 2>/dev/null | head -1 | sed 's#^\./##')"
+  title="$(deck_title "$deck" | escape)"
+  link_pdf=""
+  [ -z "$pdf" ] || link_pdf=" <a class=\"pdf\" href=\"$name/$pdf\">PDF</a>"
+  items="$items<li><a href=\"$name/index.html\">$title</a>$link_pdf <code>$deck</code></li>"
+done
+
+project="$(printf '%s' "${SITE_TITLE:-${CI_PROJECT_TITLE:-Slides}}" | escape)"
+cat > "$out/index.html" <<EOF
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$project · Slides</title>
+<style>
+  body { margin: 0; background: #f5f0ec; color: #402e32;
+    font: 18px/1.5 Montserrat, Helvetica, Arial, sans-serif; }
+  header { padding: 48px 24px 32px; background: linear-gradient(160deg, #351900, #592900); color: #fff; }
+  main, header > div { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0; font-weight: 400; font-size: 34px; }
+  header p { margin: 8px 0 0; color: #fd8f3b; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; font-size: 14px; }
+  ul { list-style: none; margin: 32px auto; padding: 0 24px; }
+  li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 18px 20px;
+    margin-bottom: 12px; background: #fff; border-radius: 12px; }
+  li > a:first-child { flex: 1 1 320px; color: #592900; font-weight: 600; font-size: 20px; text-decoration: none; }
+  li > a:first-child:hover { text-decoration: underline; }
+  .pdf { padding: 2px 12px; border-radius: 999px; background: #fd8f3b; color: #fff;
+    font-size: 14px; font-weight: 700; text-decoration: none; }
+  code { color: #857469; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><div><p>Metadrop · Slides</p><h1>$project</h1></div></header>
+<main><ul>$items</ul></main>
+</body>
+</html>
+EOF
+echo "==> $out/index.html"

@@ -1,0 +1,5 @@
+# Only these files reach the build: nothing else can end up in the image.
+*
+!Dockerfile
+!setup.sh
+!bin/
