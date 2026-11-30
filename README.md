@@ -18,7 +18,7 @@ your project and are mounted or checked out at run time.
 | pnpm | 12.16.1 | |
 | Chromium headless shell | from Playwright 1.65.1 | With its system libraries, for `slidev export` |
 | `chromium-nohint` | | Chromium with `--font-render-hinting=none`, so text in PDFs wraps as on screen |
-| `slides-decks` | | Lists the decks of a project: every `*.md` at its root except `README.md`, `AGENTS.md`, `CLAUDE.md` and `CHANGELOG.md` |
+| `slides-decks` | | Lists the decks of a project: `slides.md` and `slides-*.md` at its root |
 | `slides-build-site` | | Builds every deck as a web presentation with its PDF, plus an index page, into `_site/` |
 
 Slidev itself is not in the image: each project installs it from its own
@@ -31,7 +31,10 @@ lockfile, so every project chooses its Slidev version and theme.
 - For PDF export, `playwright-chromium` at the same version as the image's
   Playwright (1.65.1), or Playwright looks for a browser that is not installed.
   Its install script is not needed: the browser is already in the image.
-- Decks as Markdown files at the project root (`slides.md`, `talk.md`…).
+- Decks at the project root named `slides.md` or `slides-*.md`
+  (`slides-talk.md`, `slides-social.md`…). Other Markdown files, such as a
+  README or notes, are not treated as decks. Decks with other names or in
+  subfolders can be added with `EXTRA_DECKS`.
 
 ## Local use with Docker Compose
 
@@ -108,7 +111,7 @@ Pages domain.
 
 | Variable | Effect |
 |---|---|
-| `EXTRA_DECKS` | More decks to build, outside the project root, separated by spaces |
+| `EXTRA_DECKS` | More decks to build, separated by spaces: other names or subfolders, e.g. `proposal.md docs/talk.md` |
 | `SITE_DIR` | Output folder (default `_site`) |
 | `SITE_BASE_PATH` | URL path the site is served from, without a trailing slash; empty for the root of a domain. Defaults to the path of `CI_PAGES_URL` |
 | `SITE_TITLE` | Title of the index page (default: `CI_PROJECT_TITLE`, or "Slides") |
