@@ -2,7 +2,7 @@ name: Build and publish
 
 # Every push and pull request builds the image and checks the tools in it.
 # Only a version tag (v1.2.3) publishes it, as ghcr.io/metadrop/slidev-docker:1.2.3
-# and :1.2. Projects pin an exact version and its digest.
+# and :1.2.
 
 on:
   push:

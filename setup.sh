@@ -4,7 +4,7 @@
 set -eu
 
 PNPM_VERSION=12.16.1
-# Must match playwright-chromium in the projects' package.json, or Playwright
+# Projects must use this same version of playwright-chromium, or Playwright
 # looks for a browser revision that is not installed.
 PLAYWRIGHT_VERSION=1.65.1
 
@@ -24,7 +24,7 @@ rm -rf /var/lib/apt/lists/*
 # `slidev export` cannot pass Chromium flags, only --executable-path. This
 # wrapper adds --font-render-hinting=none: without it Chromium snaps glyph
 # widths to whole pixels, so PDF text is wider than on screen and wraps
-# differently (fix from metadrop-web-audit-report).
+# differently.
 bin="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell | head -1)"
 test -x "$bin"
 printf '#!/bin/sh\nexec "%s" --font-render-hinting=none "$@"\n' "$bin" > /usr/local/bin/chromium-nohint
