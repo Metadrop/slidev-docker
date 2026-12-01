@@ -78,8 +78,8 @@ for deck in $decks; do
   pdf="$(cd "$out/$name" && ls ./*.pdf 2>/dev/null | head -1 | sed 's#^\./##')"
   title="$(deck_title "$deck" | escape)"
   link_pdf=""
-  [ -z "$pdf" ] || link_pdf=" <a class=\"pdf\" href=\"$name/$pdf\">PDF</a>"
-  items="$items<li><a href=\"$name/index.html\">$title</a>$link_pdf <code>$deck</code></li>"
+  [ -z "$pdf" ] || link_pdf="<a class=\"pdf\" href=\"$name/$pdf\">PDF</a>"
+  items="$items<li><a class=\"deck\" href=\"$name/index.html\"><span class=\"title\">$title</span><code>$deck</code></a>$link_pdf</li>"
 done
 
 site_title="$(printf '%s' "${SITE_TITLE:-${CI_PROJECT_TITLE:-Slides}}" | escape)"
@@ -100,13 +100,16 @@ cat > "$out/index.html" <<EOF
   header p { margin: 0 0 8px; color: #a1a1aa; font-weight: 600; letter-spacing: .06em;
     text-transform: uppercase; font-size: 14px; }
   ul { list-style: none; margin: 32px auto; padding: 0 24px; }
-  li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 18px 20px;
+  li { display: flex; align-items: center; gap: 16px; padding: 18px 20px;
     margin-bottom: 12px; background: #fff; border-radius: 12px; }
-  li > a:first-child { flex: 1 1 320px; color: #18181b; font-weight: 600; font-size: 20px; text-decoration: none; }
-  li > a:first-child:hover { text-decoration: underline; }
-  .pdf { padding: 2px 12px; border-radius: 999px; background: #2563eb; color: #fff;
+  /* Title with the file name under it; the PDF link at the right end */
+  .deck { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;
+    color: #18181b; text-decoration: none; }
+  .deck .title { font-weight: 600; font-size: 20px; }
+  .deck:hover .title { text-decoration: underline; }
+  .deck code { color: #71717a; font-size: 14px; overflow-wrap: anywhere; }
+  .pdf { flex: none; padding: 2px 12px; border-radius: 999px; background: #2563eb; color: #fff;
     font-size: 14px; font-weight: 700; text-decoration: none; }
-  code { color: #71717a; font-size: 14px; }
 </style>
 </head>
 <body>

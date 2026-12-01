@@ -44,7 +44,7 @@ lockfile, so every project chooses its Slidev version and theme.
 ```yaml
 services:
   slidev:
-    image: ghcr.io/metadrop/slidev-docker:1.2.0
+    image: ghcr.io/metadrop/slidev-docker:1.3.0
     # Your user, so files created in the container are yours (`id -u`, `id -g`)
     user: "1000:1000"
     working_dir: /app
@@ -74,7 +74,7 @@ browsable preview on merge requests:
 
 ```yaml
 .slides:
-  image: ghcr.io/metadrop/slidev-docker:1.2.0
+  image: ghcr.io/metadrop/slidev-docker:1.3.0
   before_script:
     - pnpm install --frozen-lockfile
 
