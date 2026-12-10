@@ -2,7 +2,8 @@
 # slides-build-site: builds a static site with every Slidev deck of the project
 # in the current directory, into _site/ (SITE_DIR):
 #   _site/<deck>/     each deck as a web presentation, with a PDF download
-#   _site/index.html  a page linking every deck and its PDF
+#   _site/index.html  a page linking every deck and its PDF, with the build
+#                     date and time (UTC) in its footer
 # Decks are the Markdown files listed by slides-decks, plus $EXTRA_DECKS, or
 # the files given as arguments:
 #   slides-build-site                 every deck
@@ -83,6 +84,8 @@ for deck in $decks; do
 done
 
 site_title="$(printf '%s' "${SITE_TITLE:-${CI_PROJECT_TITLE:-Slides}}" | escape)"
+built_iso="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+built_text="$(printf '%s' "$built_iso" | sed 's/T\(..:..\).*/ \1 UTC/')"
 cat > "$out/index.html" <<EOF
 <!doctype html>
 <html lang="en">
@@ -110,11 +113,13 @@ cat > "$out/index.html" <<EOF
   .deck code { color: #71717a; font-size: 14px; overflow-wrap: anywhere; }
   .pdf { flex: none; padding: 2px 12px; border-radius: 999px; background: #2563eb; color: #fff;
     font-size: 14px; font-weight: 700; text-decoration: none; }
+  footer { max-width: 760px; margin: 0 auto; padding: 8px 24px 40px; color: #71717a; font-size: 14px; }
 </style>
 </head>
 <body>
 <header><div><p>Slides</p><h1>$site_title</h1></div></header>
 <main><ul>$items</ul></main>
+<footer>Built on <time datetime="$built_iso">$built_text</time></footer>
 </body>
 </html>
 EOF
